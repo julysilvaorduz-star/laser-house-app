@@ -58,7 +58,7 @@ const r=await pide(o.k=='borrar'?q.delete().eq('id',o.id).select('id'):q.update(
 if(!r.data?.length)throw{code:'SIN_FILA'}};
 const porque=e=>e?.code=='P0001'?e.message:e?.code=='SIN_FILA'?'Otra persona ya lo eliminó o no tienes permiso.':e?.code=='42501'?'No tienes permiso para ese cambio.':/fetch|network|load failed/i.test(e?.message||'')?'No se guardó. Revisa tu internet.':'No se guardó. Intenta otra vez.';
 const guarda=(ops,falla)=>{if(!ops.length)return cola;pendientes++;return cola=cola.then(async()=>{try{for(const o of ops)await manda(o)}catch(e){console.error(e);U=null;falla?.();ops.forEach(o=>sucio.add(o.t));toast(porque(e))}finally{pendientes--;refresca()}})};
-const cambia=(fn,falla)=>{const a=foto();fn();const o=cambios(a,foto());guarda(o,falla);return o};
+const cambia=(fn,falla)=>{const a=foto();fn();const o=cambios(a,foto());if(o.some(x=>x.t=='mensajes'&&x.k=='crear'||x.t=='tareas'&&x.k!='borrar'&&x.d.personas?.some(p=>p!=S.u&&!x.a?.personas?.includes(p))))suena('envio');guarda(o,falla);return o};
 const act=(m,fn)=>{U=cambia(fn);draw();toast(m,U.length)};
 const deshacer=()=>{if(!U)return;const o=U;U=null;$('to').style.display='none';const inv=o.slice().reverse().filter(x=>!(x.k=='crear'&&['personas_team','etiquetas'].includes(x.t))).map(x=>x.k=='crear'?{t:x.t,id:x.id,k:'borrar'}:x.k=='cambiar'?{t:x.t,id:x.id,k:'cambiar',d:x.a}:x.t=='personas'?{t:x.t,id:x.id,k:'cambiar',d:{activa:true}}:x.t=='personas_team'?null:{t:x.t,id:x.id,k:'crear',d:x.a}).filter(Boolean);inv.forEach(x=>{sucio.add(x.t);if(x.t=='personas')sucio.add('personas_team')});guarda(inv)};
 const trae=async ts=>{const R=await Promise.all(ts.map(async t=>{if(t=='personas_team'&&!tmv())return[t,[]];let q=sb.from(t).select(t=='personas'?'id,nombre,cargo,sede,muneco,activa,rol':Object.values(CAMPOS[t].c).join(','));
@@ -73,16 +73,32 @@ X.personas.forEach((p,i)=>{S.do[p.id]=p.muneco?.b?p.muneco:dv(i)});LOG=S.eq.filt
 if(X.personas_team)X.personas_team.forEach(r=>{const e=S.eq.find(x=>x.id==r.id);if(e){e.ha=r.haciendo;e.w=r.horario}})};
 /* Trae lo que cambiaron los demás, sin interrumpir a quien está escribiendo o arrastrando. */
 const refresca=()=>{clearTimeout(rt);rt=setTimeout(async()=>{if(!listo||!sucio.size)return;if(pendientes||$('dg').open||dr||td)return;const ts=[...sucio];sucio.clear();try{await trae(ts);if(pendientes||$('dg').open){ts.forEach(t=>sucio.add(t));if($('dg').open)return}const f=document.activeElement?.id=='cm',p=f&&$('cm').selectionStart;draw();if(f&&$('cm')){$('cm').focus();$('cm').setSelectionRange(p,p)}}catch(e){console.error(e);ts.forEach(t=>sucio.add(t))}},350)};
-const todoSucio=()=>{TB.forEach(t=>sucio.add(t));refresca()};
-const escucha=()=>{canalRT=sb.channel('equipo');TB.forEach(t=>canalRT.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{sucio.add(t);refresca()}));canalRT.subscribe(s=>{if(s=='SUBSCRIBED')todoSucio()})};
+const todoSucio=()=>{TB.forEach(t=>sucio.add(t));refresca();traeAv()};
+const escucha=()=>{canalRT=sb.channel('equipo');TB.forEach(t=>canalRT.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{sucio.add(t);refresca()}));canalRT.on('postgres_changes',{event:'*',schema:'public',table:'avisos'},()=>{clearTimeout(at);at=setTimeout(traeAv,150)});canalRT.subscribe(s=>{if(s=='SUBSCRIBED')todoSucio()})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!listo)return;if(hoyB()!=hoy)return location.reload();todoSucio()});
 addEventListener('online',()=>listo&&todoSucio());setInterval(()=>listo&&!document.hidden&&todoSucio(),60000);
 addEventListener('beforeunload',e=>{if(pendientes)e.preventDefault()});
 
+/* ---- Sonido y campanita ---- */
+let AV=[],avMax=null,at=0,ac=null,mudo=0;try{mudo=+localStorage.getItem('lh-mudo')||0}catch{}
+/* El navegador solo deja sonar después del primer toque en la pantalla. */
+const despierta=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{})}catch{}};
+for(const e of ['pointerup','keydown'])document.addEventListener(e,despierta);
+const NOTAS={envio:[[620,0,.09]],mensaje:[[784,0,.16],[1047,.13,.28]],tarea:[[659,0,.15],[831,.13,.15],[988,.26,.36]]};
+const suena=k=>{if(mudo||ac?.state!='running')return;for(const[f,t,d]of NOTAS[k]){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,i);g.gain.exponentialRampToValueAtTime(k=='envio'?.09:.28,i+.015);g.gain.exponentialRampToValueAtTime(.0001,i+d);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+d+.03)}};
+const nuevos=()=>AV.filter(a=>!a.leido),campana=()=>{const n=nuevos().length+avi().length,b=document.querySelector('.cam');if(b)b.innerHTML=ic('cam')+(n?`<b>${n>99?'99+':n}</b>`:'');document.title=(nuevos().length?`(${nuevos().length}) `:'')+'Laser House Manager'};
+const leidos=async f=>{const l=AV.filter(a=>!a.leido&&f(a));if(!l.length)return;l.forEach(a=>a.leido=true);campana();try{await pide(sb.from('avisos').update({leido:true}).in('id',l.map(a=>a.id)))}catch(e){console.error(e)}};
+const leeChat=()=>{if(S.v=='chat'&&!document.hidden)leidos(a=>a.tipo=='mensaje'&&a.canal==can)};
+const traeAv=async()=>{if(!listo)return;const u=S.u;try{const{data}=await pide(sb.from('avisos').select('id,tipo,de,texto,canal,registro,leido,creado_en').order('id',{ascending:false}).limit(60));if(!listo||S.u!=u)return;
+const m=data.reduce((x,a)=>Math.max(x,a.id),0),f=avMax==null?[]:data.filter(a=>a.id>avMax&&!a.leido);AV=data;avMax=Math.max(avMax||0,m);
+if(f.length){const t=f.find(a=>a.tipo=='tarea'),a=t||f[0];suena(a.tipo);if(t||S.v!='chat'||a.canal!=can)toast(f.length>1&&!t?`Tienes ${f.length} mensajes nuevos.`:t?`${GE[a.de]||'Alguien'} te asignó: ${a.texto}`:`${GE[a.de]||'Alguien'}: ${a.texto}`)}
+leeChat();campana()}catch(e){console.error(e)}};
+const cuando=x=>{const p=new Date(x),d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(p),h=p.toLocaleTimeString('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});return(d==hoy?'Hoy':fd(d))+', '+hr(h)};
+
 const din=()=>S.rol=='direccion',apr=()=>S.co.filter(c=>c.e==2&&!c.ap),by=(k,id)=>S[k].find(x=>x.id==id);
 const toast=(m,un)=>{$('to').innerHTML=`<span>${esc(m)}</span>${un?'<button data-a="undo">Deshacer</button>':''}`;$('to').style.display='flex';clearTimeout(tm);tm=setTimeout(()=>$('to').style.display='none',un?6500:3500)};
 const NV=()=>[['inicio','Inicio','home'],['chat','Chat','msg',S.ch.filter(m=>m.su&&(m.c<3||din())).length],['calendario','Calendario','cal'],['contenido','Contenido','cont',apr().length],tmv()&&['team','Mi Team','eq'],['metas','Metas','met']].filter(Boolean);
-const head=(s,t,b,a)=>`<div class="f sb wr hd"><div><p class="s" style="font-size:17px">${s}</p><h1>${t}</h1></div><div class="f"><button class="r" data-a="buscar" aria-label="Buscar">${ic('bus')}</button><button class="r" data-a="avisos" aria-label="Avisos">${ic('cam')}${avi().length?`<b>${avi().length}</b>`:''}</button><button class="bt" data-a="${a}">${ic('mas',20)}${b}</button></div></div>`;
+const head=(s,t,b,a)=>`<div class="f sb wr hd"><div><p class="s" style="font-size:17px">${s}</p><h1>${t}</h1></div><div class="f"><button class="r" data-a="buscar" aria-label="Buscar">${ic('bus')}</button><button class="r" data-a="avisos" aria-label="Avisos"><span class="cam"></span></button><button class="bt" data-a="${a}">${ic('mas',20)}${b}</button></div></div>`;
 const avi=()=>[...apr().map(c=>[din()?'Por aprobar: '+c.t:'Esperando aprobación: '+c.t,'verco',c.id,'--li']),...S.co.filter(c=>c.no&&c.e==1&&c.q.includes(S.u)).map(c=>['Piden cambios: '+c.t,'verco',c.id,'--am']),...S.ta.filter(t=>!t.ok&&t.q.includes(S.u)&&t.d<hoy).map(t=>['Tarea atrasada: '+t.t,'verta',t.id,'--am'])];
 const tarea=t=>`<div class="li"><button class="ck ${t.ok?'y':''}" data-a="check" data-i="${t.id}" aria-label="${t.ok?'Marcar pendiente':'Marcar lista'}: ${esc(t.t)}">${t.ok?ic('ok',18):''}</button><button class="x" data-a="verta" data-i="${t.id}" style="font-size:17px;${t.ok?'color:#77738a;':''}">${t.ok?`<s>${esc(t.t)}</s>`:esc(t.t)}<div class="s">${t.s<0?'Todas las sedes':SE[t.s]}${t.d==hoy?'':' · '+fd(t.d)}${t.h?' · '+hr(t.h):''}</div>${mar(t)}</button>${avn(t.q)}</div>`;
 const red=r=>`<span class="p" style="${r=='TikTok'?'background:#131217;color:#fff':'background:var(--ro)'}">${r}</span>`,rc=c=>c.r=='TikTok'?'--ce':'--ro';
@@ -105,7 +121,7 @@ $('sd').innerHTML=`<div class="lg">${LOGO}Laser House</div>${n.map(x=>b(x,'m')+i
 const q=n.filter(x=>['inicio','chat','contenido','calendario'].includes(x[0]));
 $('nv').innerHTML=q.map(x=>b(x,'')+`<i>${ic(x[2],22)}</i>${x[1]}${x[3]?`<em>${x[3]}</em>`:''}</button>`).join('')+`<button data-a="mas" class="${q.some(x=>x[0]==S.v)?'':'on'}"><i>${ic('pts',22)}</i>Más</button>`;
 $('mn').innerHTML=V[S.v]();
-document.querySelectorAll('.kb,.wk').forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('chl'))$('chl').scrollTop=1e6};
+document.querySelectorAll('.kb,.wk').forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('chl'))$('chl').scrollTop=1e6;campana();leeChat()};
 const dlg=(t,h)=>{$('dg').innerHTML=`<div class="f sb"><h2 style="font-size:26px">${t}</h2><button class="r" style="background:var(--g)" data-a="cerrar" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${h}`;if(!$('dg').open)$('dg').showModal();$('dg').scrollTop=0},cl=()=>$('dg').close();$('dg').addEventListener('close',()=>refresca());
 const sel=(id,o,v)=>`<select id="${id}">${o.map(([k,t])=>`<option value="${esc(k)}" ${String(k)==String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`,fi=(t,h)=>`<label>${t}${h}</label>`,inp=(id,v='',x='')=>`<input id="${id}" value="${esc(v)}" ${x}>`,sedes=[[-1,'Todas las sedes'],...SE.map((s,i)=>[i,s])],gen=()=>LOG.map(k=>[k,GE[k]]),genT=()=>S.eq.map(e=>[e.id,e.n]),val=i=>$(i).value.trim(),num=i=>+val(i).replace(/\D/g,''),err=m=>{$('er').textContent=m;return 0};
 const frm=(s,i,h,b)=>`<form data-s="${s}" data-i="${i??''}">${h}<p class="er" id="er" role="alert"></p><button class="bt full" style="margin-top:12px">${b}</button></form>`,plata=(id,v)=>inp(id,v?v.toLocaleString('es-CO').replace(/,/g,'.'):'','inputmode="numeric" data-p placeholder="0" autocomplete="off"');
@@ -124,7 +140,9 @@ aprobacion:i=>act('Enviado a aprobación.',()=>mover(by('co',i),2)),aprobar:i=>{
 cambios:i=>dlg('Pedir cambios',frm('cam',i,fi('¿Qué hay que cambiar?','<textarea id="ft" maxlength="300"></textarea>'),'Devolver con cambios')),
 diaco:d=>S.co.some(c=>c.d==d)?A.dia(d):A.nuevaco(d),
 dia:d=>dlg(`${dia(d)} ${fd(d)}`,[...S.co.filter(c=>c.d==d).map(c=>op('verco',c.id,`${esc(c.t)}<span style="display:block;font-size:15px;opacity:.75">${c.r}${c.h?' · '+hr(c.h):''} · ${ET[c.e]}</span>`,rc(c),'cont')),...S.ta.filter(t=>t.d==d).map(t=>op('verta',t.id,`${esc(t.t)}<span style="display:block;font-size:15px;opacity:.75">${esc(noms(t.q))}${t.ok?' · Lista':''}</span>`,'--v2','ok'))].join('')+`<div class="fg" style="margin-top:14px"><button class="bt" data-a="nuevata" data-i="${d}">Nueva tarea</button><button class="bt gr" data-a="nuevaco" data-i="${d}">Nueva idea</button></div>`),
-avisos:()=>dlg('Avisos',avi().map(([t,a,i,c])=>op(a,i,esc(t),c)).join('')||'<p style="margin-top:14px">No hay avisos.</p>'),
+avisos:()=>{const P=avi(),n=nuevos().length;dlg('Avisos',`<div class="f wr" style="gap:8px;margin-top:12px"><button class="bt gr" data-a="mudo" aria-pressed="${!mudo}">${mudo?'Sonido apagado':'Sonido encendido'}</button>${n?'<button class="bt gr" data-a="leertodo">Marcar todo leído</button>':''}</div>${P.length?'<h3 style="margin-top:20px">Pendientes</h3>'+P.map(([t,a,i,c])=>op(a,i,esc(t),c)).join(''):''}<h3 style="margin-top:20px">Bandeja de entrada</h3>${AV.map(a=>`<button class="op avz${a.leido?'':' nv2'}" data-a="abreaviso" data-i="${a.id}">${av(a.de||'L',42)}<span class="x"><b>${esc(GE[a.de]||'Alguien')}</b> ${a.tipo=='tarea'?'te asignó una tarea':'escribió en '+CA[a.canal]}<span style="display:block;overflow-wrap:anywhere">${esc(a.texto)}</span><span class="s" style="display:block">${cuando(a.creado_en)}</span></span>${a.leido?'':'<i class="pto"></i><span class="sr">Sin leer</span>'}</button>`).join('')||'<p style="margin-top:10px">Aquí aparecen los mensajes y las tareas que te asignen.</p>'}`)},
+mudo:()=>{mudo=mudo?0:1;try{localStorage.setItem('lh-mudo',mudo)}catch{}despierta();suena('mensaje');A.avisos()},leertodo:()=>{leidos(()=>1);A.avisos()},
+abreaviso:async i=>{const a=AV.find(x=>x.id==i);if(!a)return;leidos(x=>x==a);if(a.tipo=='mensaje'){can=a.canal;return A.ir('chat')}if(!by('ta',a.registro))try{await trae(['tareas'])}catch(e){console.error(e)}by('ta',a.registro)?A.verta(a.registro):toast('Esa tarea ya no existe.')},
 buscar:()=>{dlg('Buscar',fi('Tarea o contenido',inp('bq','','autocomplete="off"'))+'<div id="br"></div>');$('bq').focus()},
 copiar:async i=>{const t=$(i);try{await navigator.clipboard.writeText(t.value);cl();toast('Texto copiado.')}catch{t.focus();t.select();toast('Selecciona y copia el texto.')}}};
 const mover=(c,e)=>{if(e!=c.e){if(e<2||e==2)c.ap=0;if(e==2)c.no='';c.e=e}},puede=(c,e)=>e!=3||c.e==3||c.ap;
@@ -259,10 +277,10 @@ olvido:async()=>{const{error}=await sb.auth.resetPasswordForEmail(cor(),{redirec
 nueva:async()=>{const p=iguales();if(!p)return;const{error}=await sb.auth.updateUser({password:p});if(error)return err(cE(error));modo='entrar';const{data}=await sb.auth.getSession();await abre(data.session);toast('Contraseña guardada.')}};
 for(const k in FE)F[k]=()=>{esperaB(document.querySelector('.pt form'),FE[k]).catch(e=>{console.error(e);if($('er'))err(cE(e))});return 0};
 let abriendo=0,quien='';
-const abre=async s=>{if(!s){quien='';if(canalRT){sb.removeChannel(canalRT);canalRT=null}const v=S.v;S=S0();S.v=v;U=null;sucio.clear();dft='';return entrada()}
+const abre=async s=>{if(!s){quien='';if(canalRT){sb.removeChannel(canalRT);canalRT=null}const v=S.v;S=S0();S.v=v;U=null;sucio.clear();dft='';AV=[];avMax=null;can=0;document.title='Laser House Manager';return entrada()}
 if(quien==s.user.id&&listo||abriendo)return;abriendo=1;try{const{data:yo,error}=await sb.rpc('yo');if(error)throw error;
 if(!yo)return puerta('Tu correo aún no tiene permiso',`Entraste con ${esc(s.user.email)}. Pídele a Laura o a Julián que lo agreguen al equipo.`,'<button class="bt full" style="margin-top:18px" data-a="salir">Salir</button>');
-const r=await pide(sb.from('personas').select('rol').eq('id',yo));S.u=pf=yo;S.rol=r.data[0].rol;await trae(TB);quien=s.user.id;listo=1;document.body.classList.remove('fuera');draw();escucha()}
+const r=await pide(sb.from('personas').select('rol').eq('id',yo));S.u=pf=yo;S.rol=r.data[0].rol;AV=[];avMax=null;await trae(TB);quien=s.user.id;listo=1;document.body.classList.remove('fuera');draw();escucha()}
 catch(e){console.error(e);puerta('No pudimos abrir la app','Revisa tu internet e intenta otra vez.','<button class="bt full" style="margin-top:18px" data-a="recargar">Intentar otra vez</button>')}finally{abriendo=0}};
 Object.assign(A,{modo:i=>entrada(i),recargar:()=>location.reload(),salir:async()=>{cl();await cola;await sb.auth.signOut({scope:'local'})},clave:()=>{cl();entrada('nueva')}});
 if(!sb)puerta('Falta conectar la base de datos','La app está lista, pero todavía no tiene dónde guardar la información.','');
