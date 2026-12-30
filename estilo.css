@@ -106,3 +106,5 @@ dialog:has(#tj){width:min(1040px,calc(100vw - 24px));padding:0;overflow:hidden}d
 .enc{color:var(--s);font-size:15px;min-height:44px;padding:8px 14px;margin-bottom:6px}
 @media(max-width:1120px){.enc{display:none}}
 @media(min-width:1121px){.fina .app{grid-template-columns:72px minmax(0,1fr);gap:16px}.fina aside{padding:16px 8px;align-items:center}.fina .lg{padding:0 0 12px;font-size:0;gap:0}.fina .m{font-size:0;justify-content:center;padding:12px;position:relative;gap:0}.fina .m em{position:absolute;top:1px;right:1px;font-size:12px;padding:1px 6px}.fina .yo{font-size:0;padding:6px;justify-content:center;gap:0}.fina .yo .s{display:none!important}}
+/* Lista de cada persona con su propia barra */
+.tks{margin-top:8px;position:relative}.tks.ba{overflow-y:auto;padding-right:8px;margin-right:-8px;scrollbar-width:thin;scrollbar-color:#a78bf0 var(--g);border-bottom:2px solid var(--ln)}
