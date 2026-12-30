@@ -119,3 +119,6 @@ dialog:has(#tj){width:min(1040px,calc(100vw - 24px));padding:0;overflow:hidden}d
 @media(max-width:660px){#nt{top:12px;right:12px}.bz{padding:6px 6px 10px}.bzm{gap:10px;padding:11px 0 11px 6px}.bzm .pto{width:9px;height:9px}.bzq{margin-right:0;width:44px}.bza{font-size:16px}.bzt{font-size:15px}.bzm{flex-wrap:nowrap}.bzh{font-size:13px;align-self:flex-start;padding-top:3px}}
 /* La letra de la app manda, aunque una extensión del navegador traiga otra */
 .lh-fil,.lh-fil button,.lh-fil b{font-family:Urbanist,system-ui,sans-serif!important;text-transform:none!important}
+/* Cerrar sesión, debajo de la foto */
+.cse{color:var(--s);font-size:15px;min-height:44px;padding:8px 14px;flex:none}.cse:hover{background:#ffd5cf;color:#8f1d12}aside{overflow-y:auto;scrollbar-width:none}aside>*{flex-shrink:0}
+@media(max-height:850px) and (min-width:661px){aside{padding-block:14px!important;gap:0}.lg{padding-bottom:8px!important}.m{min-height:44px;padding-block:9px!important}.enc{margin-bottom:0}.yo{padding-block:6px}}
