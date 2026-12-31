@@ -137,3 +137,6 @@ dialog:has(#tj){width:min(1040px,calc(100vw - 24px));padding:0;overflow:hidden}d
 .biz{display:flex;flex-direction:column;gap:18px}.bgs{display:flex;flex-wrap:wrap;gap:26px 24px}.bgr{flex:0 1 calc(var(--n)*225px + (var(--n) - 1)*16px);background:none}.bgr .bos4{grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr))}
 @media(max-width:660px){.bgr{flex-basis:100%}.bgr .bos4{grid-template-columns:repeat(2,minmax(0,1fr))}.biv{padding:0 15px;font-size:16px}}
 @media(max-width:660px){.bot{padding:12px 10px;font-size:14px;letter-spacing:-.2px}}
+/* Bolsillos: una sede a la vez */
+.bgp{scroll-margin-top:16px}.bgt{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.bgb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:9px 18px;border-radius:20px;background:color-mix(in srgb,var(--b) 38%,#fff);border:2px solid transparent;font-size:16px;text-align:left}.bgb b{font-weight:700}.bgb[aria-pressed=true]{background:var(--b);border-color:var(--k)}.bgp .bos4{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}
+@media(max-width:660px){.bgt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bgb{padding:9px 13px;font-size:15px}.bgp .bos4{grid-template-columns:repeat(2,minmax(0,1fr))}}
