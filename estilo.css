@@ -192,3 +192,6 @@ dialog:has(#tj){width:min(1040px,calc(100vw - 24px));padding:0;overflow:hidden}d
 .pn-a{background:var(--am);border-radius:20px;padding:13px 18px;font-size:16px}
 button.pn-x{padding:0;text-align:center}.pn-x.ele:not(.de-hoy){outline:3px solid var(--li);outline-offset:2px}
 @media(max-width:760px){.f>.pn-e span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.f>.pn-e{padding:0 13px}}
+.pn-s{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:14px;align-items:center;padding:14px 16px 14px 24px}.pn-s h2{font-size:19px;max-width:120px;line-height:1.15}.pn-s>div{display:flex;align-items:center;gap:16px;border-radius:20px;padding:9px 18px}.pn-s>div>b{flex:1;min-width:0;font-size:17px;line-height:1.15}.pn-s span{font-size:14px;text-align:center}.pn-s span b{display:block;font-size:23px;font-weight:800;line-height:1.1}
+@media(max-width:1100px){.pn-s{grid-template-columns:minmax(0,1fr);gap:9px;padding:16px}.pn-s h2{max-width:none}}
+.pn-j{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
