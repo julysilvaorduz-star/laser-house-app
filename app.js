@@ -548,8 +548,8 @@ A.vsem=()=>{dT=0;dF=sH;ds=hoy;A.ir('dinero')};
    Se cuenta desde el primer día que se anotó algo. Solo guarda sede y servicio: nada del paciente. ---- */
 const pnM=15,pnS=[['Depilación',[1,2,3,4],'--li'],['Eliminación de tatuajes',[0,2,3],'--l2']];
 let pnT=0,pnV=0,pnD=hoy,pnL=lun(hoy);
-/* Día que se está llenando: hoy o hasta 7 días atrás. Pasa a 60 cuando la base tenga 23_dia_pacientes.sql. */
-const pnMin=()=>D(-7),pnFe=(id,d,n)=>`<label class="pn-e"><span>${n}</span><input type="date" id="${id}" value="${d}" min="${pnMin()}" max="${hoy}"></label>`,
+/* Día que se está llenando: hoy o hasta 60 días atrás, el mismo límite de 23_dia_pacientes.sql. */
+const pnMin=()=>D(-60),pnFe=(id,d,n)=>`<label class="pn-e"><span>${n}</span><input type="date" id="${id}" value="${d}" min="${pnMin()}" max="${hoy}"></label>`,
 pnVa=d=>{if(d>=pnMin()&&d<=hoy)return 1;toast(d>hoy?'Ese día todavía no ha llegado.':`Puedes anotar desde el ${fd(pnMin())}.`);return 0},
 pnAv=d=>S.pn.length&&d<pnIni()?`La cuenta empieza el ${fd(pnIni())}. Si anotas un paciente aquí, empezará el ${fd(d)} y cada día que dejes vacío sumará ${pnM} pendientes.`:!S.pn.length&&d<hoy?`Si anotas aquí, la cuenta empezará el ${fd(d)} y cada día que dejes vacío sumará ${pnM} pendientes.`:'';
 document.addEventListener('click',e=>{if(e.target.id=='pndi'||e.target.id=='pnfa')try{e.target.showPicker()}catch{}});
